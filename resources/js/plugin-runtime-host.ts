@@ -1,3 +1,4 @@
+import * as uiV1 from '@/plugin-runtime/ui-v1';
 import * as InertiaReact from '@inertiajs/react';
 import React from 'react';
 import * as ReactDOM from 'react-dom';
@@ -19,6 +20,6 @@ const nebulaRuntime = window.NebulaCMS ?? {
     getInertiaPage: (name: string) => window.NebulaPlugins?.[name],
 };
 
-window.NebulaCMS = nebulaRuntime;
+window.NebulaCMS = Object.assign(nebulaRuntime, { AdminLayout: uiV1.AdminLayout, ui: { ...window.NebulaCMS?.ui, v1: uiV1 } });
 
 export {};

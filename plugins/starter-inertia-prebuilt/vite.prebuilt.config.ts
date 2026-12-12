@@ -10,7 +10,7 @@ export default defineConfig({
     plugins: [react()],
     resolve: {
         alias: {
-            '@': resolve(projectRoot, 'resources/js'),
+            '@nebula/ui': resolve(projectRoot, 'resources/js/plugin-runtime/ui-shim.ts'),
             'react/jsx-runtime': resolve(projectRoot, 'resources/js/plugin-runtime/react-jsx-runtime-shim.ts'),
             react: resolve(projectRoot, 'resources/js/plugin-runtime/react-shim.ts'),
             '@inertiajs/react': resolve(projectRoot, 'resources/js/plugin-runtime/inertia-react-shim.ts'),

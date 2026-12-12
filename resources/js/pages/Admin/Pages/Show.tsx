@@ -1,4 +1,5 @@
-import { Badge } from '@/components/ui/badge';
+import { PostStatus } from '@/components/admin-workspace';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -30,9 +31,9 @@ export default function Show({ page }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={page.title} />
 
-            <div className="p-4">
-                <div className="mb-6 flex items-center justify-between">
-                    <h1 className="text-2xl font-bold">{page.title}</h1>
+            <div className="admin-page admin-detail">
+                <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="admin-heading">{page.title}</h1>
                     <div className="flex gap-2">
                         <Link href={route('admin.pages.edit', page.id)}>
                             <Button variant="outline">Edit</Button>
@@ -63,9 +64,7 @@ export default function Show({ page }: Props) {
                             <CardContent className="space-y-4">
                                 <div>
                                     <div className="text-sm font-medium text-gray-500">Status</div>
-                                    <Badge variant={page.status === 'published' ? 'default' : 'secondary'}>
-                                        {page.status === 'published' ? 'Published' : 'Draft'}
-                                    </Badge>
+                                    <PostStatus status={page.status} />
                                 </div>
 
                                 <div>

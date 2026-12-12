@@ -19,7 +19,7 @@ export default function Create() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Tag" />
-            <div className="p-4">
+            <div className="admin-page admin-compact">
                 <Form />
             </div>
         </AppLayout>

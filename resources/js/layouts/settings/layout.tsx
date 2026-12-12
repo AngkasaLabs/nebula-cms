@@ -1,12 +1,8 @@
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
-import { type NavItem, type SharedData } from '@/types';
+import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
-const sidebarNavItems: NavItem[] = [
+const sidebarNavItems = [
     {
         title: 'General',
         href: route('admin.settings.general'),
@@ -46,63 +42,36 @@ const sidebarNavItems: NavItem[] = [
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    // Get current URL from Inertia page props
-    const { url } = usePage();
-    const { updateAvailable } = usePage<SharedData>().props;
-
-    // When server-side rendering, we only render the layout on the client...
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
+    const {
+        url,
+        props: { translations, updateAvailable },
+    } = usePage<SharedData>();
+    const current = url.split(/[?#]/)[0].replace(/\/$/, '');
     return (
-        <div className="px-4 py-6">
-            <Heading title="Settings" description="Manage your profile and account settings" />
-
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
-                        {sidebarNavItems.map((item, index) => {
-                            // Extract the last part of the URL for comparison
-                            const itemPath = (item.href || '').split('/').pop() || '';
-                            const isActive =
-                                url.endsWith(itemPath) ||
-                                (url.endsWith('settings') && item.title === 'General') ||
-                                (url.endsWith('settings/general') && item.title === 'General') ||
-                                (item.title === 'Security' && url.includes('/settings/security'));
-
-                            return (
-                                <Button
-                                    key={`${item.href}-${index}`}
-                                    size="sm"
-                                    variant="ghost"
-                                    asChild
-                                    className={cn('w-full justify-start', {
-                                        'bg-muted font-medium': isActive,
-                                    })}
-                                >
-                                    <Link href={item.href} prefetch>
-                                        <div className="flex w-full items-center justify-between">
-                                            <span>{item.title}</span>
-                                            {item.title === 'Update' && updateAvailable?.available === true && (
-                                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-2 text-[10px] font-medium text-white shadow-sm">
-                                                    New
-                                                </span>
-                                            )}
-                                        </div>
-                                    </Link>
-                                </Button>
-                            );
-                        })}
-                    </nav>
-                </aside>
-
-                <Separator className="my-6 md:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">{children}</section>
-                </div>
-            </div>
+        <div className="admin-page">
+            <h1 className="admin-heading mb-7">{translations.common.settings}</h1>
+            <nav aria-label={translations.common.settings} className="mb-8 flex flex-wrap gap-x-5 gap-y-2 border-b xl:gap-x-7">
+                {sidebarNavItems.map((item) => {
+                    const path = new URL(item.href, 'http://localhost').pathname.replace(/\/$/, '');
+                    const active = current === path || (item.title === 'General' && current.endsWith('/settings'));
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            aria-current={active ? 'page' : undefined}
+                            className="text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary flex items-center gap-2 border-b-2 border-transparent pb-3 text-sm font-medium"
+                        >
+                            {item.title}
+                            {item.title === 'Update' && updateAvailable?.available && (
+                                <span className="bg-primary size-2 rounded-full">
+                                    <span className="sr-only">New</span>
+                                </span>
+                            )}
+                        </Link>
+                    );
+                })}
+            </nav>
+            <section className="w-full max-w-4xl space-y-8">{children}</section>
         </div>
     );
 }

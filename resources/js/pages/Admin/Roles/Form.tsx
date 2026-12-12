@@ -117,15 +117,15 @@ export default function Form({ role, permissions }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={role ? 'Edit Role' : 'Create Role'} />
 
-            <div className="p-4">
+            <div className="admin-page">
                 <form onSubmit={handleSubmit}>
-                    <div className="mb-6 flex items-center justify-between">
+                    <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <Link href={route('admin.roles.index')} className="mb-4 inline-flex items-center">
                                 <ArrowLeft className="mr-2 h-4 w-4" />
                                 Return to roles list
                             </Link>
-                            <h1 className="text-2xl font-bold">{role ? 'Edit Role' : 'Create New Role'}</h1>
+                            <h1 className="admin-heading">{role ? 'Edit Role' : 'Create New Role'}</h1>
                         </div>
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting ? 'Saving...' : role ? 'Update Role' : 'Save'}

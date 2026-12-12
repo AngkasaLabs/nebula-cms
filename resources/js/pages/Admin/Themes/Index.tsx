@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { UploadSecurityExtensionCallout, type ExtensionUploadSecurity } from '@/components/upload-security-callout';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, usePage } from '@inertiajs/react';
-import { FileText, Palette, Plus, Upload } from 'lucide-react';
+import { FileText, Plus, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 interface SettingsField {
@@ -143,18 +143,17 @@ export default function Index({ themes, uploadSecurity }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Themes" />
 
-            <div className="p-6">
+            <div className="admin-page">
                 {/* Header Section */}
                 <div className="mb-8">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                            <Palette className="text-primary h-8 w-8" />
-                            <h1 className="text-3xl font-bold tracking-tight">Themes</h1>
+                            <h1 className="admin-heading">Themes</h1>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex flex-wrap gap-2">
                             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button variant="outline" className="shadow-sm">
+                                    <Button variant="outline">
                                         <Upload className="mr-2 h-4 w-4" />
                                         Upload Theme
                                     </Button>
@@ -215,7 +214,7 @@ export default function Index({ themes, uploadSecurity }: Props) {
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>
-                            <Button onClick={handleScan} variant="default" className="shadow-sm">
+                            <Button onClick={handleScan} variant="default">
                                 <Plus className="mr-2 h-4 w-4" />
                                 Scan Themes
                             </Button>
@@ -238,10 +237,10 @@ export default function Index({ themes, uploadSecurity }: Props) {
                             <p className="text-muted-foreground mb-6 max-w-md text-center">
                                 Add a new theme by uploading a ZIP file or placing it directly in the theme directory
                             </p>
-                            <div className="flex gap-3">
+                            <div className="flex flex-wrap gap-2">
                                 <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                                     <DialogTrigger asChild>
-                                        <Button className="shadow-sm">
+                                        <Button>
                                             <Upload className="mr-2 h-4 w-4" />
                                             Upload Theme
                                         </Button>
@@ -301,14 +300,14 @@ export default function Index({ themes, uploadSecurity }: Props) {
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
-                                <Button onClick={handleScan} variant="outline" className="shadow-sm">
+                                <Button onClick={handleScan} variant="outline">
                                     <Plus className="mr-2 h-4 w-4" />
                                     Scan Themes
                                 </Button>
                             </div>
                         </div>
                     ) : (
-                        <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
                             {themes.map((theme) => (
                                 <ThemeCard
                                     key={theme.id}

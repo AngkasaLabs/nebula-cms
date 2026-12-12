@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,12 +37,10 @@ export default function Form({ tag, errors }: Props) {
     };
 
     return (
-        <div className="p-4">
+        <div>
             <form onSubmit={handleSubmit}>
+                <h1 className="admin-heading mb-7">{tag ? 'Edit Tag' : 'Create Tag'}</h1>
                 <Card>
-                    <CardHeader>
-                        <CardTitle>{tag ? 'Edit Tag' : 'Create Tag'}</CardTitle>
-                    </CardHeader>
                     <CardContent className="grid gap-4">
                         <div>
                             <Label htmlFor="name">Name</Label>

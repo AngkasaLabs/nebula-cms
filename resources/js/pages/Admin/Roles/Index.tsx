@@ -1,11 +1,12 @@
+import { DirectorySearch, WorkspaceTitle } from '@/components/admin-workspace';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
-import { Edit2, Lock, MoreHorizontal, Search, Shield, ShieldPlus, Trash2, Users2 } from 'lucide-react';
+import { Edit2, Lock, MoreHorizontal, Shield, ShieldPlus, Trash2, Users2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -45,7 +46,7 @@ const breadcrumbs = [
 ];
 
 export default function Index({ roles, filters }: Props) {
-    const [search, setSearch] = useState(filters.search);
+    const [search, setSearch] = useState(filters.search ?? '');
 
     const handleSearch = (value: string) => {
         setSearch(value);
@@ -76,36 +77,10 @@ export default function Index({ roles, filters }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Roles" />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="mb-1 text-2xl font-bold">Roles</h1>
-                        <p>Manage roles and permissions</p>
-                    </div>
-                    <Link href={route('admin.roles.create')}>
-                        <Button>
-                            <ShieldPlus className="mr-2 h-4 w-4" />
-                            Add Role
-                        </Button>
-                    </Link>
-                </div>
-
-                <div className="rounded-lg border shadow">
-                    <div className="p-4">
-                        <div className="flex items-center gap-2">
-                            <div className="relative max-w-sm flex-1">
-                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    type="text"
-                                    placeholder="Search role..."
-                                    value={search}
-                                    onChange={(e) => handleSearch(e.target.value)}
-                                    className="pl-9"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
+            <div className="admin-page">
+                <WorkspaceTitle title="Roles" label="Add role" create={route('admin.roles.create')} />
+                <DirectorySearch label="Search roles" value={search} onChange={handleSearch} />
+                <div>
                     {roles.data.length === 0 ? (
                         <div className="flex flex-col items-center justify-center px-4 py-12">
                             <Shield className="mb-4 h-12 w-12 text-gray-400" />
@@ -121,7 +96,7 @@ export default function Index({ roles, filters }: Props) {
                             </Link>
                         </div>
                     ) : (
-                        <Table>
+                        <Table className="[&_td:first-child]:pl-3 [&_th:first-child]:pl-3">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Role</TableHead>
@@ -140,7 +115,7 @@ export default function Index({ roles, filters }: Props) {
                                                 </div>
                                                 <div>
                                                     <div className="font-medium">{role.name}</div>
-                                                    <div className="text-sm">
+                                                    <div className="text-muted-foreground text-[13px]">
                                                         Created{' '}
                                                         {new Date(role.created_at).toLocaleDateString('id-ID', {
                                                             day: 'numeric',
@@ -171,7 +146,11 @@ export default function Index({ roles, filters }: Props) {
                                         <TableCell>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" className="h-8 w-8 p-0 text-gray-400 hover:text-gray-200">
+                                                    <Button
+                                                        aria-label={'Actions for ' + role.name}
+                                                        variant="ghost"
+                                                        className="text-muted-foreground hover:text-foreground h-8 w-8 p-0"
+                                                    >
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
@@ -201,28 +180,7 @@ export default function Index({ roles, filters }: Props) {
                 </div>
 
                 {roles.last_page > 1 && (
-                    <div className="mt-4 flex justify-center">
-                        <div className="flex space-x-2">
-                            {Array.from({ length: roles.last_page }, (_, i) => i + 1).map((page) => {
-                                const queryParams = new URLSearchParams({
-                                    page: page.toString(),
-                                    search,
-                                }).toString();
-
-                                return (
-                                    <Link
-                                        key={`page-${page}`}
-                                        href={`${route('admin.roles.index')}?${queryParams}`}
-                                        className={`rounded px-3 py-1 ${
-                                            page === roles.current_page ? 'bg-white text-black' : 'bg-gray-800 text-gray-200 hover:bg-[#0c1015]'
-                                        }`}
-                                    >
-                                        {page}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </div>
+                    <Pagination className="mt-5" currentPage={roles.current_page} lastPage={roles.last_page} queryParams={{ search }} />
                 )}
             </div>
         </AppLayout>

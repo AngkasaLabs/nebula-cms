@@ -37,9 +37,9 @@ export default function Show({ category }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Category: ${category.name}`} />
 
-            <div className="p-4">
-                <div className="mb-4 flex items-center justify-between">
-                    <h1 className="text-2xl font-bold">{category.name}</h1>
+            <div className="admin-page admin-detail">
+                <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="admin-heading">{category.name}</h1>
                     <div className="flex space-x-2">
                         <Link href={route('admin.categories.edit', category.id)}>
                             <Button variant="outline">Edit</Button>

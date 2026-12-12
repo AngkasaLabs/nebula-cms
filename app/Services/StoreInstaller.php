@@ -49,6 +49,14 @@ class StoreInstaller
             throw new StoreException('The store returned an unknown package type.');
         }
 
+        $folder = $type === 'theme' ? 'themes' : 'plugins';
+
+        if (is_link(base_path("{$folder}/{$slug}"))) {
+            throw new StoreException(
+                "Package [{$slug}] is linked from a local source folder. Update it from that source instead of the store."
+            );
+        }
+
         $this->assertCompatible($manifest);
 
         $this->verifier->verifyManifest($manifest, $signature, $manifest['key_id'] ?? null);
@@ -167,7 +175,7 @@ class StoreInstaller
         $folder = $type === 'theme' ? 'themes' : 'plugins';
         $path = base_path("{$folder}/{$slug}");
 
-        if (File::isDirectory($path)) {
+        if (File::isDirectory($path) && ! is_link($path)) {
             File::deleteDirectory($path);
         }
 

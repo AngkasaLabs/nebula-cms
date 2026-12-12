@@ -67,7 +67,7 @@ export default function PageRevisions({ page, revisions }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Revisions - ${page.title}`} />
-            <div className="p-4">
+            <div className="admin-page">
                 <div className="mb-6 flex items-center gap-4">
                     <Link href={route('admin.pages.edit', page.id)}>
                         <Button variant="outline" size="sm">
@@ -76,7 +76,7 @@ export default function PageRevisions({ page, revisions }: Props) {
                         </Button>
                     </Link>
                     <div>
-                        <h1 className="text-2xl font-bold">Revision History</h1>
+                        <h1 className="admin-heading">Revision History</h1>
                         <p className="text-muted-foreground">
                             {revisions.length} revision{revisions.length !== 1 ? 's' : ''} for "{page.title}"
                         </p>

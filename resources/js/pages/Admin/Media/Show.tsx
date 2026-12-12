@@ -66,9 +66,9 @@ export default function Show({ media }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Media: ${media.name}`} />
 
-            <div className="p-4">
-                <div className="mb-4 flex items-center justify-between">
-                    <h1 className="text-2xl font-bold">{media.name}</h1>
+            <div className="admin-page admin-detail">
+                <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="admin-heading">{media.name}</h1>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={() => window.open(route('admin.media.download', { media: media.id }))}>
                             Download

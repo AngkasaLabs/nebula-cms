@@ -89,10 +89,10 @@ export default function Edit({ page, preview }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Page" />
 
-            <div className="p-4">
+            <div className="admin-page">
                 <form onSubmit={handleSubmit}>
-                    <div className="mb-6 flex items-center justify-between">
-                        <h1 className="text-2xl font-bold">Edit Page</h1>
+                    <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                        <h1 className="admin-heading">Edit Page</h1>
                         <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={processing}>
                                 Save

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { UploadSecurityExtensionCallout, type ExtensionUploadSecurity } from '@/components/upload-security-callout';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, usePage } from '@inertiajs/react';
-import { AlertCircle, FileText, Plus, Power, PowerOff, Puzzle, Settings, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, FileText, Plus, Power, PowerOff, Settings, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 interface SettingsField {
     key: string;
@@ -163,18 +163,17 @@ export default function Index({ plugins, uploadSecurity }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Plugins" />
 
-            <div className="p-6">
+            <div className="admin-page">
                 {/* Header Section */}
                 <div className="mb-8">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                            <Puzzle className="text-primary h-8 w-8" />
-                            <h1 className="text-3xl font-bold tracking-tight">Plugins</h1>
+                            <h1 className="admin-heading">Plugins</h1>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex flex-wrap gap-2">
                             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button variant="outline" className="shadow-sm">
+                                    <Button variant="outline">
                                         <Upload className="mr-2 h-4 w-4" />
                                         Upload Plugin
                                     </Button>
@@ -235,7 +234,7 @@ export default function Index({ plugins, uploadSecurity }: Props) {
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>
-                            <Button onClick={handleScan} variant="default" className="shadow-sm">
+                            <Button onClick={handleScan} variant="default">
                                 <Plus className="mr-2 h-4 w-4" />
                                 Scan Plugins
                             </Button>
@@ -258,22 +257,25 @@ export default function Index({ plugins, uploadSecurity }: Props) {
                             <p className="text-muted-foreground mb-6 max-w-md text-center">
                                 Add a new plugin by uploading a ZIP file or placing it directly in the plugins directory
                             </p>
-                            <div className="flex gap-3">
-                                <Button onClick={handleScan} variant="outline" className="shadow-sm">
+                            <div className="flex flex-wrap gap-2">
+                                <Button onClick={handleScan} variant="outline">
                                     <Plus className="mr-2 h-4 w-4" />
                                     Scan Plugins
                                 </Button>
                             </div>
                         </div>
                     ) : (
-                        <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
                             {plugins.map((plugin) => (
                                 <Card key={plugin.id} className="overflow-hidden">
                                     <CardHeader>
                                         <CardTitle className="flex items-center justify-between gap-2">
                                             <span className="truncate">{plugin.name}</span>
                                             {plugin.is_active ? (
-                                                <Badge variant="default" className="shrink-0 bg-green-500">
+                                                <Badge
+                                                    variant="default"
+                                                    className="shrink-0 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                                                >
                                                     Active
                                                 </Badge>
                                             ) : (

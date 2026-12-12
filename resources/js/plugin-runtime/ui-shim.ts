@@ -1,0 +1,47 @@
+// Only the plugin build resolves @nebula/ui here. Never import host code at runtime.
+const ui = window.NebulaCMS?.ui?.v1;
+if (!ui) {
+    throw new Error('This plugin requires NebulaCMS UI v1. Update the CMS and reload the page.');
+}
+
+export const {
+    cn,
+    InputError,
+    AdminLayout,
+    PageHeader,
+    DataTable,
+    Alert,
+    AlertDescription,
+    AlertTitle,
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+    Input,
+    Label,
+    Pagination,
+    Progress,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    Switch,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    Textarea,
+} = ui;

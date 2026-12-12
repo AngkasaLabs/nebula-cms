@@ -78,9 +78,10 @@ export default function Edit({ user, roles }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit User" />
 
-            <div className="p-4">
+            <div className="admin-page admin-detail">
+                <h1 className="admin-heading mb-7">Edit user</h1>
                 <form onSubmit={handleSubmit}>
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-6 lg:grid-cols-2">
                         <Card>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>

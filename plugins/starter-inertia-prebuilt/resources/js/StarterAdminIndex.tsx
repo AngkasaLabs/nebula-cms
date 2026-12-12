@@ -1,9 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import { AdminLayout as AppLayout, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@nebula/ui';
 import { ArrowRight, Package, Puzzle, Rocket, Wrench } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Props {
     plugin: {
@@ -16,25 +13,22 @@ interface Props {
 }
 
 export default function StarterAdminIndex({ plugin, features, fileMap }: Props) {
-    const breadcrumbs = [
-        { title: 'Dashboard', href: route('admin.dashboard') },
-        { title: 'Starter Plugin' },
-    ];
+    const breadcrumbs = [{ title: 'Dashboard', href: route('admin.dashboard') }, { title: 'Starter Plugin' }];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Starter Inertia Prebuilt" />
 
-            <div className="space-y-6 p-6">
-                <div className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+            <div className="admin-page space-y-6">
+                <div className="bg-card flex flex-col gap-4 rounded-2xl border p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
                     <div className="space-y-3">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-xl bg-primary/10 p-3 text-primary">
+                            <div className="bg-primary/10 text-primary rounded-xl p-3">
                                 <Rocket className="h-6 w-6" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-semibold tracking-tight">{plugin.name}</h1>
-                                <p className="text-sm text-muted-foreground">
+                                <PageHeader title={plugin.name} />
+                                <p className="text-muted-foreground text-sm">
                                     Starter plugin untuk admin page Inertia prebuilt yang siap dipaketkan ke shared hosting.
                                 </p>
                             </div>
@@ -59,7 +53,7 @@ export default function StarterAdminIndex({ plugin, features, fileMap }: Props) 
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Puzzle className="h-5 w-5 text-primary" />
+                                <Puzzle className="text-primary h-5 w-5" />
                                 Yang Ditunjukkan Starter Ini
                             </CardTitle>
                             <CardDescription>
@@ -78,7 +72,7 @@ export default function StarterAdminIndex({ plugin, features, fileMap }: Props) 
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Package className="h-5 w-5 text-primary" />
+                                <Package className="text-primary h-5 w-5" />
                                 File Penting
                             </CardTitle>
                             <CardDescription>
@@ -87,7 +81,7 @@ export default function StarterAdminIndex({ plugin, features, fileMap }: Props) 
                         </CardHeader>
                         <CardContent className="space-y-2">
                             {fileMap.map((file) => (
-                                <div key={file} className="rounded-md bg-muted px-3 py-2 font-mono text-xs">
+                                <div key={file} className="bg-muted rounded-md px-3 py-2 font-mono text-xs">
                                     {file}
                                 </div>
                             ))}
@@ -98,15 +92,13 @@ export default function StarterAdminIndex({ plugin, features, fileMap }: Props) 
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <Wrench className="h-5 w-5 text-primary" />
+                            <Wrench className="text-primary h-5 w-5" />
                             Langkah Clone Menjadi Plugin Baru
                         </CardTitle>
-                        <CardDescription>
-                            Ubah slug, namespace, route, judul halaman, lalu rebuild dist plugin sebelum di-zip.
-                        </CardDescription>
+                        <CardDescription>Ubah slug, namespace, route, judul halaman, lalu rebuild dist plugin sebelum di-zip.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                        <ol className="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
                             <li>Copy folder plugin ini ke slug baru.</li>
                             <li>Ganti nama plugin dan mapping komponen di plugin.json.</li>
                             <li>Sesuaikan controller PHP dan route admin plugin.</li>

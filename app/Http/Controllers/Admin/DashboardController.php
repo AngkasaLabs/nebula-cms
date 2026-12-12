@@ -21,7 +21,7 @@ class DashboardController extends Controller
     {
         // Get current month stats
         $currentMonth = Carbon::now()->startOfMonth();
-        $lastMonth = Carbon::now()->subMonth()->startOfMonth();
+        $lastMonth = $currentMonth->copy()->subMonth();
 
         // Posts stats
         $postsStats = [
@@ -70,7 +70,32 @@ class DashboardController extends Controller
             return round((($current - $last) / $last) * 100);
         };
 
+        $today = Carbon::today();
+        $start = $today->copy()->subDays(179);
+        $daily = static fn ($query, string $column) => $query
+            ->whereBetween($column, [$start, now()])
+            ->selectRaw("DATE($column) as day, COUNT(*) as amount")
+            ->groupByRaw("DATE($column)")
+            ->pluck('amount', 'day');
+
+        $created = $daily(Post::query(), 'created_at');
+        $published = $daily(Post::published(), 'published_at');
+        $uploaded = $daily(Media::query(), 'created_at');
+        $activity = [];
+        for ($day = $start->copy(); $day <= $today; $day->addDay()) {
+            $date = $day->toDateString();
+            $activity[] = [
+                'date' => $date,
+                'created' => (int) ($created[$date] ?? 0),
+                'published' => (int) ($published[$date] ?? 0),
+                'uploaded' => (int) ($uploaded[$date] ?? 0),
+            ];
+        }
+
         return Inertia::render('Dashboard', [
+            'activity' => $activity,
+            'statusDistribution' => Post::query()->selectRaw('status, COUNT(*) as amount')
+                ->groupBy('status')->pluck('amount', 'status'),
             'stats' => [
                 'posts' => [
                     'total' => $postsStats['total'],
@@ -91,17 +116,18 @@ class DashboardController extends Controller
                     'trend' => $calculateTrend($mediaStats['current'], $mediaStats['last']),
                 ],
             ],
-            'recentPosts' => Post::with('user')
+            'recentPosts' => Post::with(['user', 'featuredImage'])
                 ->latest()
                 ->take(5)
                 ->get()
                 ->map(fn ($post) => [
                     'id' => $post->id,
                     'title' => $post->title,
+                    'cover' => $post->featuredImage?->url,
                     'status' => $post->status,
                     'created_at' => $post->created_at,
                     'author' => [
-                        'name' => $post->user->name,
+                        'name' => $post->user?->name ?? '—',
                     ],
                 ]),
             'recentMedia' => Media::latest()

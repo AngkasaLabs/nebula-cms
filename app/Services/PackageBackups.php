@@ -69,6 +69,7 @@ class PackageBackups
         }
 
         $target = $this->packagePath($type, $slug);
+        $target = $this->resolveTarget($target);
         $temp = storage_path('app/temp/restore-'.uniqid('', true));
         File::ensureDirectoryExists($temp);
 
@@ -79,14 +80,18 @@ class PackageBackups
                 throw new \RuntimeException('Unable to open the package backup archive.');
             }
 
-            $zip->extractTo($temp);
+            if ($zip->extractTo($temp) !== true) {
+                throw new \RuntimeException('Unable to extract the package backup archive.');
+            }
             $zip->close();
 
             if (File::isDirectory($target)) {
                 File::deleteDirectory($target);
             }
 
-            File::moveDirectory($temp, $target);
+            if (! File::moveDirectory($temp, $target)) {
+                throw new \RuntimeException("Unable to restore the package into [{$target}].");
+            }
         } finally {
             if (File::isDirectory($temp)) {
                 File::deleteDirectory($temp);
@@ -135,5 +140,36 @@ class PackageBackups
         $folder = $type === 'theme' ? 'themes' : 'plugins';
 
         return base_path("{$folder}/{$slug}");
+    }
+
+    /**
+     * Follow a package symlink so restores write into the real folder instead
+     * of emptying the linked folder and overwriting the link.
+     */
+    protected function resolveTarget(string $path): string
+    {
+        if (! is_link($path)) {
+            return $path;
+        }
+
+        $resolved = realpath($path);
+
+        if ($resolved !== false) {
+            return $resolved;
+        }
+
+        $link = readlink($path);
+
+        if ($link === false) {
+            return $path;
+        }
+
+        if (! str_starts_with($link, DIRECTORY_SEPARATOR)) {
+            $link = dirname($path).DIRECTORY_SEPARATOR.$link;
+        }
+
+        $parent = realpath(dirname($link));
+
+        return $parent === false ? $path : $parent.DIRECTORY_SEPARATOR.basename($link);
     }
 }

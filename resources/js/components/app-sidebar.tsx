@@ -1,15 +1,5 @@
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    SidebarRail,
-} from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail } from '@/components/ui/sidebar';
 import { type AdminNavigationItem, type AdminNavigationSection, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
@@ -53,6 +43,7 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
+import { MenuSearch } from './menu-search';
 
 function can(permissions: string[], name: string): boolean {
     return permissions.includes(name);
@@ -132,7 +123,14 @@ function toNavItem(item: AdminNavigationItem): NavItem {
 }
 
 export function AppSidebar() {
-    const { auth, updateAvailable, adminNavigation, adminNavigationSections, storeUpdates } = usePage<SharedData>().props;
+    const {
+        translations: { common: c },
+        auth,
+        updateAvailable,
+        adminNavigation,
+        adminNavigationSections,
+        storeUpdates,
+    } = usePage<SharedData>().props;
     const permissions = useMemo(() => auth.permissions ?? [], [auth.permissions]);
 
     const sections = useMemo(() => {
@@ -147,7 +145,7 @@ export function AppSidebar() {
 
         if (can(permissions, 'view dashboard')) {
             push('main', {
-                title: 'Dashboard',
+                title: c.dash_title,
                 href: route('admin.dashboard'),
                 icon: LayoutGrid,
             });
@@ -155,7 +153,7 @@ export function AppSidebar() {
 
         if (can(permissions, 'view content')) {
             push('content', {
-                title: 'Pages',
+                title: c.pages,
                 href: route('admin.pages.index'),
                 icon: File,
             });
@@ -163,15 +161,15 @@ export function AppSidebar() {
 
         const postSubs: { title: string; href: string }[] = [];
         if (can(permissions, 'view content')) {
-            postSubs.push({ title: 'All Posts', href: route('admin.posts.index') });
+            postSubs.push({ title: c.all_posts, href: route('admin.posts.index') });
         }
         if (can(permissions, 'view categories')) {
-            postSubs.push({ title: 'Categories', href: route('admin.categories.index') });
-            postSubs.push({ title: 'Tags', href: route('admin.tags.index') });
+            postSubs.push({ title: c.dash_categories, href: route('admin.categories.index') });
+            postSubs.push({ title: c.dash_tags, href: route('admin.tags.index') });
         }
         if (postSubs.length > 0) {
             push('content', {
-                title: 'Posts',
+                title: c.dash_posts,
                 icon: FileText,
                 items: postSubs,
             });
@@ -179,7 +177,7 @@ export function AppSidebar() {
 
         if (can(permissions, 'view media')) {
             push('content', {
-                title: 'Media',
+                title: c.dash_media,
                 href: route('admin.media.index'),
                 icon: Image,
             });
@@ -187,7 +185,7 @@ export function AppSidebar() {
 
         if (can(permissions, 'manage menus')) {
             push('content', {
-                title: 'Menus',
+                title: c.menus,
                 href: route('admin.menus.index'),
                 icon: AlignJustify,
             });
@@ -195,42 +193,42 @@ export function AppSidebar() {
 
         if (can(permissions, 'view users')) {
             push('system', {
-                title: 'Users',
+                title: c.users,
                 href: route('admin.users.index'),
                 icon: Users,
             });
         }
         if (can(permissions, 'manage roles')) {
             push('system', {
-                title: 'Roles',
+                title: c.roles,
                 href: route('admin.roles.index'),
                 icon: Shield,
             });
         }
         if (can(permissions, 'view audit log')) {
             push('system', {
-                title: 'Audit log',
+                title: c.audit,
                 href: route('admin.audit-log.index'),
                 icon: ScrollText,
             });
         }
         if (can(permissions, 'manage themes')) {
             push('system', {
-                title: 'Themes',
+                title: c.themes,
                 href: route('admin.themes.index'),
                 icon: Paintbrush,
             });
         }
         if (can(permissions, 'manage plugins')) {
             push('system', {
-                title: 'Plugins',
+                title: c.plugins,
                 href: route('admin.plugins.index'),
                 icon: Puzzle,
             });
         }
         if (can(permissions, 'store.install')) {
             push('system', {
-                title: 'Marketplace',
+                title: c.marketplace,
                 href: '/admin/marketplace',
                 icon: Store,
                 badge: storeUpdates?.count ? String(storeUpdates.count) : undefined,
@@ -238,7 +236,7 @@ export function AppSidebar() {
         }
         if (can(permissions, 'manage settings')) {
             push('system', {
-                title: 'Settings',
+                title: c.settings,
                 href: route('admin.settings.general'),
                 icon: Settings,
                 badge: updateAvailable?.available === true ? 'New' : undefined,
@@ -272,14 +270,14 @@ export function AppSidebar() {
                 return {
                     ...section,
                     label: null,
-                    items: [{ title: 'Extensions', icon: Puzzle, items: links }],
+                    items: [{ title: c.extensions, icon: Puzzle, items: links }],
                 };
             });
-    }, [permissions, updateAvailable, adminNavigation, adminNavigationSections, storeUpdates]);
+    }, [c, permissions, updateAvailable, adminNavigation, adminNavigationSections, storeUpdates]);
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="px-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild tooltip="NebulaCMS">
@@ -289,17 +287,19 @@ export function AppSidebar() {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
+                <MenuSearch items={sections.flatMap((section) => section.items)} />
             </SidebarHeader>
 
             <SidebarContent>
                 {sections.map((section) => (
-                    <NavMain key={section.key} items={section.items} label={section.label ?? undefined} />
+                    <NavMain
+                        key={section.key}
+                        items={section.items}
+                        label={section.label ? (['content', 'system', 'tools'].includes(section.key) ? c[section.key] : section.label) : undefined}
+                    />
                 ))}
             </SidebarContent>
 
-            <SidebarFooter>
-                <NavUser />
-            </SidebarFooter>
             <SidebarRail />
         </Sidebar>
     );

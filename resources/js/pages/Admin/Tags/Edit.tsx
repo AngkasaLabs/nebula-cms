@@ -28,7 +28,7 @@ export default function Create({ tag }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Tag" />
-            <div className="p-4">
+            <div className="admin-page admin-compact">
                 <Form tag={tag} />
             </div>
         </AppLayout>

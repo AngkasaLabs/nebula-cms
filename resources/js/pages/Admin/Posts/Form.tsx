@@ -294,9 +294,9 @@ export default function Form({ post, categories, tags, media, preview }: Props) 
     };
 
     return (
-        <div className="p-4">
-            <div className="mb-4 flex items-center justify-between">
-                <h1 className="text-2xl font-bold">{post ? 'Edit Post' : 'Create New Post'}</h1>
+        <div>
+            <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="admin-heading">{post ? 'Edit Post' : 'Create New Post'}</h1>
                 <div className="flex items-center gap-4">
                     {post && (
                         <Link href={route('admin.posts.revisions', post.id)}>
@@ -310,9 +310,9 @@ export default function Form({ post, categories, tags, media, preview }: Props) 
                 </div>
             </div>
 
-            <div className="flex gap-4">
+            <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                 {/* Main Content */}
-                <div className="flex-1 space-y-4">
+                <div className="min-w-0 space-y-5">
                     <div className="space-y-4 rounded-lg border p-4">
                         <div>
                             <Input
@@ -415,7 +415,7 @@ export default function Form({ post, categories, tags, media, preview }: Props) 
                 </div>
 
                 {/* Sidebar */}
-                <div className="w-80 space-y-4">
+                <div className="min-w-0 space-y-5">
                     <div className="space-y-4 rounded-lg border p-4">
                         <div className="flex flex-col gap-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">

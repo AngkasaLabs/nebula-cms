@@ -1,6 +1,8 @@
+import { PostStatus } from '@/components/admin-workspace';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { DEFAULT_TAG_COLOR, getContrastColor } from '@/lib/tag-color';
 import { Head, Link } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -25,7 +27,7 @@ interface Props {
         tags: {
             id: number;
             name: string;
-            color: string;
+            color: string | null;
         }[];
         user: {
             id: number;
@@ -54,15 +56,15 @@ export default function Show({ post }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Post: ${post.title}`} />
 
-            <div className="mx-auto max-w-5xl p-4">
+            <div className="admin-page admin-detail">
                 {/* Header */}
-                <div className="mb-8 flex items-start justify-between">
+                <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link href={route('admin.posts.index')} className="mb-4 inline-flex items-center">
                             <ArrowLeft className="mr-2 h-4 w-4" />
                             Back to post list
                         </Link>
-                        <h1 className="mb-4 text-3xl font-bold">{post.title}</h1>
+                        <h1 className="admin-heading mb-4">{post.title}</h1>
 
                         <div className="mb-4 flex flex-wrap gap-4">
                             <div className="flex items-center">
@@ -80,18 +82,14 @@ export default function Show({ post }: Props) {
                         </div>
 
                         <div className="mb-4 flex flex-wrap gap-2">
-                            <Badge
-                                variant={post.status === 'published' ? 'default' : 'secondary'}
-                                className={post.status === 'published' ? 'bg-green-500' : 'bg-yellow-500'}
-                            >
-                                {post.status === 'published' ? 'Published' : 'Draft'}
-                            </Badge>
+                            <PostStatus status={post.status} />
                             <Badge variant="outline">{post.category.name}</Badge>
                             {post.tags.map((tag) => (
                                 <Badge
                                     key={tag.id}
                                     style={{
-                                        backgroundColor: tag.color,
+                                        backgroundColor: tag.color ?? DEFAULT_TAG_COLOR,
+                                        color: getContrastColor(tag.color),
                                     }}
                                 >
                                     {tag.name}

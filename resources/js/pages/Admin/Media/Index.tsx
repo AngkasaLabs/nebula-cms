@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { UploadSecurityMediaCallout, type MediaUploadSecurity } from '@/components/upload-security-callout';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronRight, File, FileText, Film, Folder, FolderPlus, Image as ImageIcon, Loader2, Music, Plus } from 'lucide-react';
+import { ChevronRight, Download, File, FileText, Film, Folder, FolderPlus, Image as ImageIcon, Loader2, Music, Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 
@@ -249,7 +249,7 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
         <AppLayout breadcrumbs={pageBreadcrumbs}>
             <Head title="Media" />
 
-            <div className="flex h-full flex-col p-6" {...getRootProps()}>
+            <div className="admin-page flex flex-1 flex-col" {...getRootProps()}>
                 <input {...getInputProps()} />
 
                 {/* Drag Overlay (same as before) */}
@@ -263,16 +263,15 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                     </div>
                 )}
 
-                <div className="mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+                <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Media Library</h1>
-                        <p className="text-muted-foreground">Manage files and folders</p>
+                        <h1 className="admin-heading">Media Library</h1>
                     </div>
 
                     {/* Toolbar */}
-                    <div className="flex w-full items-center gap-3 md:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                         {isSelectMode ? (
-                            <div className="bg-accent/20 animate-in fade-in slide-in-from-right-4 flex items-center gap-2 rounded-lg border p-1">
+                            <div className="bg-accent/20 animate-in fade-in slide-in-from-right-4 flex flex-wrap items-center gap-2 rounded-lg border p-1">
                                 <span className="px-2 text-sm font-medium">{selectedMedia.length + selectedFolders.length} selected</span>
                                 <div className="bg-border mx-1 h-4 w-px" />
                                 <Button
@@ -299,10 +298,11 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                             </div>
                         ) : (
                             <>
-                                <div className="relative flex-1 md:w-64">
+                                <div className="relative w-full sm:w-60">
                                     <Input
                                         type="text"
-                                        placeholder="Search files..."
+                                        aria-label="Search files"
+                                        placeholder="Search files…"
                                         value={search}
                                         onChange={(e) => handleSearch(e.target.value)}
                                         className="w-full"
@@ -436,14 +436,14 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-4">
                     {/* Render Folders */}
                     {folders.map((folder) => {
                         const isSelected = selectedFolders.includes(folder.id);
                         return (
                             <Card
                                 key={`folder-${folder.id}`}
-                                className={`group hover:bg-accent/50 relative flex aspect-square cursor-pointer flex-col border-2 transition-colors ${isSelected ? 'border-primary bg-accent/20' : 'hover:border-primary/50'}`}
+                                className={`group hover:bg-accent/50 relative flex aspect-square cursor-pointer flex-col gap-0 border p-0 transition-colors ${isSelected ? 'border-primary bg-accent/20' : 'hover:border-primary/50'}`}
                                 onClick={() => {
                                     if (isSelectMode) {
                                         toggleFolderSelection(folder.id);
@@ -473,12 +473,12 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                                 )}
                                 <div className="flex flex-1 flex-col items-center justify-center p-4">
                                     <Folder
-                                        className={`h-16 w-16 fill-yellow-400/20 text-yellow-400 transition-transform duration-300 ${!isSelectMode && 'group-hover:scale-110'}`}
+                                        className={`fill-accent text-primary h-11 w-11 transition-transform duration-300 ${!isSelectMode && 'group-hover:scale-110'}`}
                                     />
                                 </div>
-                                <div className="bg-card/50 border-t p-3">
-                                    <p className="truncate text-center text-sm font-medium">{folder.name}</p>
-                                    <p className="text-muted-foreground text-center text-xs">{folder.items_count} items</p>
+                                <div className="bg-card border-t px-3 py-2">
+                                    <p className="truncate text-sm font-medium">{folder.name}</p>
+                                    <p className="text-muted-foreground text-xs">{folder.items_count} items</p>
                                 </div>
                             </Card>
                         );
@@ -490,10 +490,12 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                         return (
                             <Card
                                 key={`media-${item.id}`}
-                                className={`group relative flex aspect-square cursor-pointer flex-col overflow-hidden transition-shadow hover:shadow-md ${isSelected ? 'ring-primary ring-2' : ''}`}
+                                className={`group hover:border-primary relative flex aspect-square cursor-pointer flex-col gap-0 overflow-hidden p-0 transition-colors ${isSelected ? 'ring-primary ring-2' : ''}`}
                                 onClick={() => {
                                     if (isSelectMode) {
                                         toggleMediaSelection(item.id);
+                                    } else {
+                                        router.visit(route('admin.media.show', item.id));
                                     }
                                 }}
                             >
@@ -517,7 +519,7 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                                     </div>
                                 )}
 
-                                <div className="bg-muted/30 relative flex-1">
+                                <div className="bg-muted relative min-h-0 flex-1 overflow-hidden">
                                     {item.mime_type?.startsWith('image/') ? (
                                         <img
                                             src={item.url}
@@ -530,7 +532,7 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                                     )}
 
                                     {!isSelectMode && (
-                                        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 p-2 opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100">
+                                        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 p-2 opacity-0 backdrop-blur-[1px] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                                             <Button
                                                 variant="secondary"
                                                 size="icon"
@@ -553,16 +555,16 @@ export default function Index({ media, folders, allFolders, currentFolder, bread
                                                 }}
                                                 title="Download"
                                             >
-                                                <Plus className="h-4 w-4 rotate-180" />
+                                                <Download className="h-4 w-4" />
                                             </Button>
                                         </div>
                                     )}
                                 </div>
-                                <div className="bg-card border-t p-3 text-center">
+                                <div className="bg-card border-t px-3 py-2">
                                     <p className="w-full truncate text-sm font-medium" title={item.name}>
                                         {item.name}
                                     </p>
-                                    <p className="text-muted-foreground mt-0.5 text-[10px] tracking-wider uppercase">
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
                                         {item.mime_type?.split('/')[1] || 'FILE'} • {item.size}
                                     </p>
                                 </div>

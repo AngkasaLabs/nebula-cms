@@ -42,7 +42,7 @@ export default function Create({ categories, tags, media }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Post" />
-            <div className="p-4">
+            <div className="admin-page">
                 <Form categories={categories} tags={tags} media={media ?? []} />
             </div>
         </AppLayout>

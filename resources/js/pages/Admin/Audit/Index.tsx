@@ -63,18 +63,18 @@ export default function AuditIndex({ activities, filters }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Audit log" />
 
-            <div className="space-y-6 px-4 py-6">
+            <div className="admin-page space-y-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
+                    <h1 className="admin-heading">Audit log</h1>
                     <p className="text-muted-foreground text-sm">Login, logout, and content changes recorded for compliance review.</p>
                 </div>
 
-                <div className="flex flex-col gap-4 rounded-lg border p-4 md:flex-row md:items-end">
-                    <div className="grid gap-2 md:w-48">
+                <div className="flex flex-wrap items-end gap-3">
+                    <div className="grid w-full gap-2 sm:w-52">
                         <Label htmlFor="filter-log">Log name</Label>
                         <Input id="filter-log" placeholder="auth, post, page…" value={logName} onChange={(e) => setLogName(e.target.value)} />
                     </div>
-                    <div className="grid gap-2 md:w-48">
+                    <div className="grid w-full gap-2 sm:w-52">
                         <Label htmlFor="filter-event">Event</Label>
                         <Input id="filter-event" placeholder="created, updated…" value={event} onChange={(e) => setEvent(e.target.value)} />
                     </div>
@@ -83,7 +83,7 @@ export default function AuditIndex({ activities, filters }: Props) {
                     </Button>
                 </div>
 
-                <div className="rounded-md border">
+                <div className="overflow-x-auto">
                     <Table>
                         <TableHeader>
                             <TableRow>

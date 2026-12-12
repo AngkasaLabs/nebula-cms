@@ -29,7 +29,7 @@ export default function Edit({ category }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Category" />
 
-            <div className="p-4">
+            <div className="admin-page admin-compact">
                 <Form category={category} />
             </div>
         </AppLayout>

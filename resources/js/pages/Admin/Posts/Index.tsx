@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+import { PostCover, PostStatus, RowActions, StatusFilters, WorkspaceTitle } from '@/components/admin-workspace';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -6,12 +6,11 @@ import { Pagination } from '@/components/ui/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { format } from 'date-fns';
-import { id } from 'date-fns/locale';
-import { Archive, CheckCircle, FileText, ImageIcon, Plus, Trash2, X } from 'lucide-react';
+import { DEFAULT_TAG_COLOR, getContrastColor } from '@/lib/tag-color';
+import type { SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Archive, CheckCircle, ListFilter, Search, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import ReactDOM from 'react-dom/client';
 import { toast } from 'sonner';
 
 interface Category {
@@ -25,21 +24,23 @@ interface Post {
     slug: string;
     excerpt: string;
     content: string;
-    featured_image: string;
+    featured_image?: string | null;
     featured_image_url?: string;
     status: 'draft' | 'published' | 'scheduled' | 'pending_review';
     published_at: string | null;
-    category: Category;
+    category: Category | null;
     tags: {
         id: number;
         name: string;
-        color: string;
+        color: string | null;
     }[];
     created_at: string;
     updated_at: string;
 }
 
 interface Props {
+    categories: Category[];
+    statusCounts: Record<string, number>;
     posts: {
         data: Post[];
         current_page: number;
@@ -54,401 +55,249 @@ interface Props {
     };
 }
 
-const breadcrumbs = [
-    {
-        title: 'Dashboard',
-        href: route('admin.dashboard'),
-    },
-    {
-        title: 'Posts',
-    },
-];
-
-export default function Index({ posts, filters = { search: '', status: 'all', category: 'all' } }: Props) {
-    const [search, setSearch] = useState(filters.search || '');
-    const [status, setStatus] = useState(filters.status);
-    const [category, setCategory] = useState(filters.category);
-    const [selectedIds, setSelectedIds] = useState<number[]>([]);
-    const [isBulkActing, setIsBulkActing] = useState(false);
-
-    // Mendapatkan unique categories dari posts
-    const uniqueCategories = Array.from(new Map(posts.data.map((post) => [post.category.id, post.category])).values());
-
-    const handleSearch = (value: string) => {
-        setSearch(value);
-        router.get(route('admin.posts.index'), { search: value, status, category }, { preserveState: true });
+const statuses = ['all', 'published', 'draft', 'scheduled', 'pending_review'] as const;
+type Filters = Props['filters'];
+export default function Index({ posts, filters, categories, statusCounts }: Props) {
+    const {
+        auth,
+        locale,
+        translations: { common: c },
+    } = usePage<SharedData>().props;
+    const can = (permission: string) => auth.permissions.includes(permission);
+    const actions = [
+        { key: 'draft', permission: 'edit content', label: c.to_draft, Icon: Archive },
+        { key: 'publish', permission: 'publish content', label: c.publish, Icon: CheckCircle },
+        { key: 'delete', permission: 'delete content', label: c.delete, Icon: Trash2 },
+    ] as const;
+    const available = actions.filter((a) => can(a.permission));
+    const [selected, setSelected] = useState<number[]>([]);
+    const [busy, setBusy] = useState(false);
+    const [search, setSearch] = useState(filters.search ?? '');
+    const { category, status } = filters;
+    const filtered = search || category !== 'all' || status !== 'all';
+    const date = (value: string) => new Date(value).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+    const canCreate = can('create content');
+    const visit = (patch: Partial<Filters>) => {
+        const next = { search, status, category, ...patch };
+        setSearch(next.search);
+        setSelected([]);
+        router.get(route('admin.posts.index'), next, { preserveState: true, replace: true, preserveScroll: true });
     };
-
-    const handleStatusChange = (value: string) => {
-        setStatus(value);
-        router.get(route('admin.posts.index'), { search, status: value, category }, { preserveState: true });
-    };
-
-    const handleCategoryChange = (value: string) => {
-        setCategory(value);
-        router.get(route('admin.posts.index'), { search, status, category: value }, { preserveState: true });
-    };
-
-    const toggleSelectAll = (checked: boolean) => {
-        if (checked) {
-            setSelectedIds(posts.data.map((post) => post.id));
-        } else {
-            setSelectedIds([]);
-        }
-    };
-
-    const toggleSelectOne = (id: number, checked: boolean) => {
-        if (checked) {
-            setSelectedIds([...selectedIds, id]);
-        } else {
-            setSelectedIds(selectedIds.filter((selectedId) => selectedId !== id));
-        }
-    };
-
-    const handleBulkAction = (action: 'delete' | 'publish' | 'draft') => {
-        if (!confirm(`Are you sure you want to ${action} ${selectedIds.length} selected post(s)?`)) {
-            return;
-        }
-
-        setIsBulkActing(true);
+    const run = (action: (typeof actions)[number]['key']) => {
+        if (busy || !selected.length || !confirm(c['confirm_' + action])) return;
+        setBusy(true);
         router.post(
             route('admin.posts.bulk-action'),
-            { ids: selectedIds, action },
+            { ids: selected, action },
             {
                 onSuccess: () => {
-                    toast.success(`${selectedIds.length} post(s) ${action}ed successfully`);
-                    setSelectedIds([]);
-                    setIsBulkActing(false);
+                    setSelected([]);
+                    toast.success(c.updated);
                 },
-                onError: () => {
-                    toast.error('Failed to perform bulk action');
-                    setIsBulkActing(false);
-                },
+                onError: () => toast.error(c.failed),
+                onFinish: () => setBusy(false),
             },
         );
     };
-
-    const getImageUrl = (post: Post): string | undefined => {
-        if (!post.featured_image) return undefined;
-
-        if (post.featured_image_url) {
-            try {
-                const url = new URL(post.featured_image_url);
-                if (url.origin === window.location.origin) {
-                    return url.pathname;
-                }
-                return post.featured_image_url;
-            } catch {
-                return post.featured_image_url;
-            }
-        }
-
-        if (post.featured_image.startsWith('http://') || post.featured_image.startsWith('https://')) {
-            try {
-                const url = new URL(post.featured_image);
-                if (url.origin === window.location.origin) {
-                    return url.pathname;
-                }
-                return post.featured_image;
-            } catch {
-                return post.featured_image;
-            }
-        }
-
-        return post.featured_image.startsWith('/') ? post.featured_image : `/${post.featured_image}`;
-    };
-
-    const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-        const target = e.target as HTMLImageElement;
-        target.onerror = null;
-        target.style.display = 'none';
-
-        const parent = target.parentElement;
-        if (parent) {
-            parent.classList.add('flex', 'items-center', 'justify-center');
-            const iconContainer = document.createElement('div');
-            iconContainer.className = 'w-6 h-6 text-gray-400';
-            parent.appendChild(iconContainer);
-
-            const root = ReactDOM.createRoot(iconContainer);
-            root.render(<ImageIcon />);
-        }
-    };
-
+    const reset = () => visit({ search: '', status: 'all', category: 'all' });
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Posts" />
-
-            <div className="p-4">
-                <div className="mb-4 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold">Posts</h1>
-                        <p className="text-sm text-gray-500">Manage your blog posts here</p>
-                    </div>
-                    <Link href={route('admin.posts.create')}>
-                        <Button>
-                            <Plus className="mr-2 h-4 w-4" />
-                            Create Post
-                        </Button>
-                    </Link>
-                </div>
-
-                {selectedIds.length > 0 && (
-                    <div className="bg-primary/10 border-primary text-primary mb-4 flex items-center justify-between rounded-lg border p-4">
-                        <div className="flex items-center gap-2">
-                            <span className="font-medium">{selectedIds.length} selected</span>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])} className="h-auto p-0 hover:bg-transparent">
-                                <X className="ml-1 h-4 w-4" />
-                            </Button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleBulkAction('draft')}
-                                disabled={isBulkActing}
-                                className="bg-background"
-                            >
-                                <Archive className="mr-2 h-4 w-4" />
-                                Mark as Draft
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleBulkAction('publish')}
-                                disabled={isBulkActing}
-                                className="bg-background border-green-200 text-green-600 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20"
-                            >
-                                <CheckCircle className="mr-2 h-4 w-4" />
-                                Publish
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleBulkAction('delete')} disabled={isBulkActing}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
-                            </Button>
-                        </div>
-                    </div>
-                )}
-
-                <div className="mb-4 rounded-lg border p-4 shadow">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <div>
-                            <Input placeholder="Search post..." value={search} onChange={(e) => handleSearch(e.target.value)} className="w-full" />
-                        </div>
-                        <div>
-                            <Select value={status} onValueChange={handleStatusChange}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Filter by status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
-                                    <SelectItem value="draft">Draft</SelectItem>
-                                    <SelectItem value="pending_review">Pending review</SelectItem>
-                                    <SelectItem value="published">Published</SelectItem>
-                                    <SelectItem value="scheduled">Scheduled</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Select value={category} onValueChange={handleCategoryChange}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Filter by category" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Categories</SelectItem>
-                                    {uniqueCategories.map((cat) => (
-                                        <SelectItem key={`category-${cat.id}`} value={cat.id.toString()}>
-                                            {cat.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="rounded-lg border shadow">
-                    {posts.data.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center rounded-lg px-4 py-12">
-                            <FileText className="mb-4 h-12 w-12 text-gray-400" />
-                            <h3 className="mb-1 text-lg font-medium">No posts found</h3>
-                            <p className="mb-4 text-center">
-                                {(search || status !== 'all' || category !== 'all') && (status || category || search)
-                                    ? 'No posts found with your filter'
-                                    : 'Start by creating a post for your blog'}
-                            </p>
-                            <Link href={route('admin.posts.create')}>
-                                <Button>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Create First Post
-                                </Button>
-                            </Link>
-                        </div>
-                    ) : (
-                        <Table containerClassName="overflow-visible">
-                            <TableHeader className="bg-background/80 sticky top-[66px] z-10 shadow-sm backdrop-blur-md">
-                                <TableRow className="hover:bg-transparent">
-                                    <TableHead className="w-[50px]">
-                                        <Checkbox
-                                            checked={posts.data.length > 0 && selectedIds.length === posts.data.length}
-                                            onCheckedChange={(checked) => toggleSelectAll(checked as boolean)}
-                                        />
-                                    </TableHead>
-                                    <TableHead>Title</TableHead>
-                                    <TableHead>Category</TableHead>
-                                    <TableHead>Tags</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Published At</TableHead>
-                                    <TableHead>Created At</TableHead>
-                                    <TableHead>Action</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {posts.data.map((post) => (
-                                    <TableRow key={post.id} className={selectedIds.includes(post.id) ? 'bg-muted/50' : ''}>
-                                        <TableCell>
-                                            <Checkbox
-                                                checked={selectedIds.includes(post.id)}
-                                                onCheckedChange={(checked) => toggleSelectOne(post.id, checked as boolean)}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center space-x-3">
-                                                <div className="h-12 w-16 flex-shrink-0 overflow-hidden rounded-md">
-                                                    {post.featured_image ? (
-                                                        <img
-                                                            src={getImageUrl(post)}
-                                                            alt={post.title}
-                                                            className="h-full w-full object-cover"
-                                                            onError={handleImageError}
-                                                        />
-                                                    ) : (
-                                                        <div className="flex h-full w-full items-center justify-center">
-                                                            <ImageIcon className="h-6 w-6" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="font-medium">{post.title}</span>
-                                                    <span className="max-w-[300px] truncate text-sm">{post.excerpt}</span>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{post.category.name}</TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-1">
-                                                {post.tags.map((tag) => (
-                                                    <Badge
-                                                        key={tag.id}
-                                                        style={{
-                                                            backgroundColor: tag.color,
-                                                            color: getContrastColor(tag.color),
-                                                        }}
-                                                    >
-                                                        {tag.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant={post.status === 'published' ? 'default' : 'secondary'}
-                                                className={postStatusBadgeClass(post.status)}
-                                            >
-                                                {postStatusLabel(post.status)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {post.published_at
-                                                ? format(new Date(post.published_at), 'dd MMMM yyyy', {
-                                                      locale: id,
-                                                  })
-                                                : '-'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {format(new Date(post.created_at), 'dd MMMM yyyy', {
-                                                locale: id,
-                                            })}
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex space-x-2">
-                                                <Link href={route('admin.posts.edit', post.id)}>
-                                                    <Button variant="outline" size="sm" className="hover:bg-[#0c1015] hover:text-white">
-                                                        Edit
-                                                    </Button>
-                                                </Link>
-                                                <Link href={route('admin.posts.show', post.id)}>
-                                                    <Button variant="outline" size="sm" className="hover:bg-[#0c1015] hover:text-white">
-                                                        View
-                                                    </Button>
-                                                </Link>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </div>
-
-                {/* Pagination */}
-                {posts.last_page > 1 && (
-                    <div className="mt-4 flex justify-center">
-                        <Pagination
-                            currentPage={posts.current_page}
-                            lastPage={posts.last_page}
-                            queryParams={{
-                                search: search || '',
-                                status,
-                                category,
-                            }}
+        <AppLayout
+            breadcrumbs={[
+                { title: c.dash_title, href: route('admin.dashboard') },
+                { title: c.dash_posts, href: route('admin.posts.index') },
+            ]}
+        >
+            <Head title={c.dash_posts} />
+            <div className="admin-page">
+                <WorkspaceTitle title={c.dash_posts} create={canCreate ? route('admin.posts.create') : undefined} label={c.dash_create} />
+                <StatusFilters
+                    options={statuses}
+                    value={status}
+                    counts={statusCounts}
+                    onChange={(value) => visit({ status: value })}
+                    disabled={busy}
+                />
+                <div className="flex flex-wrap items-center gap-3 py-5">
+                    <div className="relative w-full sm:max-w-[20rem]">
+                        <Search size={16} className="text-muted-foreground absolute top-2.5 left-3" />
+                        <Input
+                            disabled={busy}
+                            type="search"
+                            aria-label={c.search_posts}
+                            placeholder={c.search_posts + '…'}
+                            className="pl-9"
+                            value={search}
+                            onChange={(e) => visit({ search: e.target.value })}
                         />
                     </div>
+                    <Select disabled={busy} value={category} onValueChange={(value) => visit({ category: value })}>
+                        <SelectTrigger aria-label={c.category} className="w-auto max-w-56 gap-2">
+                            <ListFilter />
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">{c.all_categories}</SelectItem>
+                            {categories.map((cat) => (
+                                <SelectItem key={cat.id} value={String(cat.id)}>
+                                    {cat.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    {filtered && (
+                        <Button variant="ghost" size="sm" disabled={busy} onClick={reset}>
+                            <X />
+                            {c.reset}
+                        </Button>
+                    )}
+                </div>
+                {selected.length > 0 && (
+                    <div className="bg-accent text-accent-foreground sticky top-14 z-[11] mb-4 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm">
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            disabled={busy}
+                            className="size-7"
+                            onClick={() => setSelected([])}
+                            aria-label={c.clear_selection}
+                        >
+                            <X />
+                        </Button>
+                        <strong className="mr-auto">
+                            {selected.length} {c.selected}
+                        </strong>
+                        {available.map(({ key, label, Icon }) => (
+                            <Button
+                                key={key}
+                                disabled={busy}
+                                size="sm"
+                                variant={key === 'delete' ? 'destructive' : 'outline'}
+                                className={key === 'delete' ? '' : 'text-foreground'}
+                                onClick={() => run(key)}
+                            >
+                                <Icon />
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                )}
+                {posts.data.length === 0 ? (
+                    <div className="text-muted-foreground border-y py-16 text-center text-sm">{filtered ? c.no_results : c.dash_empty}</div>
+                ) : (
+                    <Table containerClassName="overflow-visible" className="table-fixed [&_td:first-child]:pl-3 [&_th:first-child]:pl-3">
+                        <TableHeader className={selected.length ? undefined : 'sticky top-14 z-10'}>
+                            <TableRow>
+                                {available.length > 0 && (
+                                    <TableHead className="w-9">
+                                        <Checkbox
+                                            disabled={busy}
+                                            aria-label={c.select_all}
+                                            checked={selected.length === posts.data.length || (selected.length ? 'indeterminate' : false)}
+                                            onCheckedChange={(checked) => setSelected(checked === true ? posts.data.map((p) => p.id) : [])}
+                                        />
+                                    </TableHead>
+                                )}
+                                <TableHead>{c.title}</TableHead>
+                                <TableHead className="hidden w-32 lg:table-cell xl:w-[13%]">{c.category}</TableHead>
+                                <TableHead className="hidden w-[14%] xl:table-cell">{c.tags}</TableHead>
+                                <TableHead className="hidden w-32 sm:table-cell">{c.status}</TableHead>
+                                <TableHead className="hidden w-32 2xl:table-cell">{c.published}</TableHead>
+                                <TableHead className="hidden w-32 lg:table-cell">{c.created}</TableHead>
+                                <TableHead className="w-[4.75rem]">
+                                    <span className="sr-only">{c.actions}</span>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {posts.data.map((p) => {
+                                const checked = selected.includes(p.id);
+                                const view = route('admin.posts.show', p.id);
+                                const edit = can('edit content') ? route('admin.posts.edit', p.id) : null;
+                                const tags = p.tags.map((tag) => (
+                                    <span key={tag.id} className="inline-flex max-w-full items-center gap-1.5 text-[13px]">
+                                        <span
+                                            className="size-2 shrink-0 rounded-sm"
+                                            style={{
+                                                backgroundColor: tag.color ?? DEFAULT_TAG_COLOR,
+                                                boxShadow: getContrastColor(tag.color) === '#000000' ? 'inset 0 0 0 1px #0002' : undefined,
+                                            }}
+                                        />
+                                        <span className="truncate">{tag.name}</span>
+                                    </span>
+                                ));
+                                return (
+                                    <TableRow key={p.id} data-state={checked ? 'selected' : undefined}>
+                                        {available.length > 0 && (
+                                            <TableCell>
+                                                <Checkbox
+                                                    disabled={busy}
+                                                    aria-label={p.title}
+                                                    checked={checked}
+                                                    onCheckedChange={(value) =>
+                                                        setSelected((ids) => (value === true ? [...ids, p.id] : ids.filter((i) => i !== p.id)))
+                                                    }
+                                                />
+                                            </TableCell>
+                                        )}
+                                        <TableCell>
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <PostCover
+                                                    src={p.featured_image_url || (typeof p.featured_image === 'string' ? p.featured_image : null)}
+                                                />
+                                                <div className="min-w-0">
+                                                    <Link
+                                                        className="hover:text-primary block truncate font-semibold"
+                                                        title={p.title}
+                                                        href={edit ?? view}
+                                                    >
+                                                        {p.title}
+                                                    </Link>
+                                                    {p.excerpt && (
+                                                        <span className="text-muted-foreground mt-0.5 hidden truncate text-[13px] sm:block">
+                                                            {p.excerpt}
+                                                        </span>
+                                                    )}
+                                                    <div className="mt-1 sm:hidden">
+                                                        <PostStatus status={p.status} />
+                                                    </div>
+                                                    <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 text-[13px] xl:hidden">
+                                                        <span className="max-w-full truncate lg:hidden">{p.category?.name}</span>
+                                                        {tags}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="hidden truncate lg:table-cell" title={p.category?.name}>
+                                            {p.category?.name ?? '—'}
+                                        </TableCell>
+                                        <TableCell className="hidden xl:table-cell">
+                                            <div className="flex flex-wrap gap-x-3 gap-y-1">{tags.length ? tags : '—'}</div>
+                                        </TableCell>
+                                        <TableCell className="hidden sm:table-cell">
+                                            <PostStatus status={p.status} />
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground hidden 2xl:table-cell">
+                                            {p.published_at ? date(p.published_at) : '—'}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground hidden lg:table-cell">{date(p.created_at)}</TableCell>
+                                        <TableCell>
+                                            <RowActions name={p.title} view={view} edit={edit} />
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                )}
+                {posts.last_page > 1 && (
+                    <Pagination
+                        className="mt-6"
+                        currentPage={posts.current_page}
+                        lastPage={posts.last_page}
+                        queryParams={{ search, status, category }}
+                    />
                 )}
             </div>
         </AppLayout>
     );
-}
-
-function postStatusLabel(status: Post['status']): string {
-    switch (status) {
-        case 'published':
-            return 'Published';
-        case 'scheduled':
-            return 'Scheduled';
-        case 'pending_review':
-            return 'Pending review';
-        default:
-            return 'Draft';
-    }
-}
-
-function postStatusBadgeClass(status: Post['status']): string {
-    switch (status) {
-        case 'published':
-            return 'bg-green-500 hover:bg-green-600';
-        case 'scheduled':
-            return 'bg-blue-500 hover:bg-blue-600';
-        case 'pending_review':
-            return 'bg-orange-500 hover:bg-orange-600';
-        default:
-            return 'bg-yellow-500 hover:bg-yellow-600';
-    }
-}
-
-// Helper function to get contrasting text color based on background color
-function getContrastColor(hexColor: string): string {
-    // Remove the hash if it exists
-    const color = hexColor.replace('#', '');
-
-    // Convert hex to RGB
-    const r = parseInt(color.substr(0, 2), 16);
-    const g = parseInt(color.substr(2, 2), 16);
-    const b = parseInt(color.substr(4, 2), 16);
-
-    // Calculate the brightness
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-
-    // Return black or white based on brightness
-    return brightness > 128 ? '#000000' : '#FFFFFF';
 }

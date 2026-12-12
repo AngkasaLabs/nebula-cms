@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { DEFAULT_TAG_COLOR, getContrastColor } from '@/lib/tag-color';
 import { Head, Link } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -11,7 +12,7 @@ interface Tag {
     name: string;
     slug: string;
     description: string;
-    color: string;
+    color: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -39,9 +40,9 @@ export default function Show({ tag }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Tag: ${tag.name}`} />
 
-            <div className="p-4">
-                <div className="mb-4 flex items-center justify-between">
-                    <h1 className="text-2xl font-bold">{tag.name}</h1>
+            <div className="admin-page admin-detail">
+                <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="admin-heading">{tag.name}</h1>
                     <div className="flex space-x-2">
                         <Link href={route('admin.tags.edit', tag.id)}>
                             <Button variant="outline">Edit</Button>
@@ -74,11 +75,11 @@ export default function Show({ tag }: Props) {
                                 <h3 className="font-medium">Color</h3>
                                 <Badge
                                     style={{
-                                        backgroundColor: tag.color,
+                                        backgroundColor: tag.color ?? DEFAULT_TAG_COLOR,
                                         color: getContrastColor(tag.color),
                                     }}
                                 >
-                                    {tag.color}
+                                    {tag.color ?? DEFAULT_TAG_COLOR}
                                 </Badge>
                             </div>
                             <div>
@@ -103,21 +104,4 @@ export default function Show({ tag }: Props) {
             </div>
         </AppLayout>
     );
-}
-
-// Helper function to get contrasting text color based on background color
-function getContrastColor(hexColor: string): string {
-    // Remove the hash if it exists
-    const color = hexColor.replace('#', '');
-
-    // Convert hex to RGB
-    const r = parseInt(color.substr(0, 2), 16);
-    const g = parseInt(color.substr(2, 2), 16);
-    const b = parseInt(color.substr(4, 2), 16);
-
-    // Calculate the brightness
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-
-    // Return black or white based on brightness
-    return brightness > 128 ? '#000000' : '#FFFFFF';
 }

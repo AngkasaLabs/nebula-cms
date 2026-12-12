@@ -260,3 +260,37 @@ it('prunes old package backups', function () {
         }
     }
 });
+
+it('refuses to install over a symlinked package folder', function () {
+    $slug = 'store-linked-'.uniqid();
+    $work = storage_path('app/temp/test-store-linked-'.uniqid());
+    $realPath = storage_path('app/temp/test-plugin-linked-'.uniqid());
+
+    File::ensureDirectoryExists($realPath);
+    $linkedPath = base_path("plugins/{$slug}");
+    symlink($realPath, $linkedPath);
+
+    installedDemoPlugin($slug);
+
+    $zipPath = storeUpdateZip($slug, '2.0.0', $work);
+    fakeSignedDownload($slug, '2.0.0', $zipPath, $this->keypair);
+
+    try {
+        expect(fn () => app(StoreInstaller::class)->install($slug, '2.0.0'))
+            ->toThrow(StoreException::class, 'linked from a local source folder');
+
+        expect(is_link($linkedPath))->toBeTrue();
+        expect(File::get($realPath.'/index.php'))->toContain('old version');
+        expect(File::exists($realPath.'/plugin.json'))->toBeTrue();
+        expect(Plugin::where('folder_name', $slug)->value('version'))->toBe('1.0.0');
+        expect(app(PackageBackups::class)->backupsFor('plugin', $slug))->toHaveCount(0);
+    } finally {
+        @unlink($linkedPath);
+        File::deleteDirectory($realPath);
+        File::deleteDirectory($work);
+
+        foreach (app(PackageBackups::class)->backupsFor('plugin', $slug) as $backup) {
+            @unlink($backup);
+        }
+    }
+});

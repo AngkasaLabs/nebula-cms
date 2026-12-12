@@ -1,14 +1,13 @@
-import { Badge } from '@/components/ui/badge';
+import { PostStatus, StatusFilters, WorkspaceTitle } from '@/components/admin-workspace';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Page } from '@/types';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { format } from 'date-fns';
-import { id } from 'date-fns/locale';
+import type { Page, SharedData } from '@/types';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Ellipsis, PenLine, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Props {
@@ -23,48 +22,41 @@ interface Props {
     };
 }
 
-const breadcrumbs = [
-    {
-        title: 'Dashboard',
-        href: route('admin.dashboard'),
-    },
-    {
-        title: 'Pages',
-    },
-];
-
 export default function Index({ pages, filters }: Props) {
+    const {
+        auth,
+        locale,
+        translations: { common: c },
+    } = usePage<SharedData>().props;
+    const can = (action: string) => auth.permissions.includes(action + ' content');
+    const breadcrumbs = [
+        { title: c.dash_title, href: route('admin.dashboard') },
+        { title: c.pages, href: route('admin.pages.index') },
+    ];
     const {
         data,
         setData,
-        get,
         delete: destroy,
     } = useForm({
-        search: filters.search,
+        search: filters.search ?? '',
         status: filters.status,
     });
 
     const handleSearch = (value: string) => {
         setData('search', value);
-        get(route('admin.pages.index'), {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        router.get(route('admin.pages.index'), { ...data, search: value }, { replace: true, preserveState: true, preserveScroll: true });
     };
 
     const handleStatusChange = (value: string) => {
         setData('status', value);
-        get(route('admin.pages.index'), {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        router.get(route('admin.pages.index'), { ...data, status: value }, { replace: true, preserveState: true, preserveScroll: true });
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Are you sure you want to delete this page?')) {
+        if (confirm(c.delete_page)) {
             destroy(route('admin.pages.destroy', id), {
                 onSuccess: () => {
-                    toast.success('Page deleted successfully');
+                    toast.success(c.deleted_page);
                 },
             });
         }
@@ -77,7 +69,7 @@ export default function Index({ pages, filters }: Props) {
             {},
             {
                 onSuccess: () => {
-                    toast.success(`Page successfully ${currentStatus === 'draft' ? 'published' : 'drafted'}`);
+                    toast.success(c.updated_page);
                 },
             },
         );
@@ -85,99 +77,99 @@ export default function Index({ pages, filters }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Pages" />
-
-            <div className="p-4">
-                <div className="mb-4 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold">Pages</h1>
-                        <p className="text-muted-foreground">Manage and create pages for your website</p>
+            <Head title={c.pages} />
+            <div className="admin-page">
+                <WorkspaceTitle title={c.pages} label={c.add_page} create={can('create') ? route('admin.pages.create') : undefined} />
+                <StatusFilters value={data.status} options={['all', 'published', 'draft']} onChange={handleStatusChange} />
+                <div>
+                    <div className="relative my-5 w-full sm:max-w-[20rem]">
+                        <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+                        <Input
+                            type="search"
+                            aria-label={c.search_pages}
+                            placeholder={c.search_pages + '…'}
+                            value={data.search}
+                            onChange={(e) => handleSearch(e.target.value)}
+                            className="pl-9"
+                        />
                     </div>
-                    <Link href={route('admin.pages.create')}>
-                        <Button>Add Page</Button>
-                    </Link>
-                </div>
-
-                <div className="mb-4 rounded-lg border p-4 shadow">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <Input
-                                placeholder="Search page..."
-                                value={data.search}
-                                onChange={(e) => handleSearch(e.target.value)}
-                                className="w-full"
-                            />
-                        </div>
-                        <div>
-                            <Select value={data.status} onValueChange={handleStatusChange}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Filter status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
-                                    <SelectItem value="published">Published</SelectItem>
-                                    <SelectItem value="draft">Draft</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="rounded-lg border shadow">
                     {pages.data.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center px-4 py-12">
-                            <h3 className="mb-1 text-lg font-medium">No pages found</h3>
-                            <p className="mb-4 text-center">
-                                {data.search || data.status !== 'all' ? 'No pages found with your filter' : 'Start by creating a new page'}
-                            </p>
-                            <Link href={route('admin.pages.create')}>
-                                <Button>Add New Page</Button>
-                            </Link>
-                        </div>
+                        <div className="text-muted-foreground border-y py-16 text-center text-sm">{c.empty_pages}</div>
                     ) : (
-                        <Table>
+                        <Table className="table-fixed [&_td:first-child]:pl-3 [&_th:first-child]:pl-3">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Title</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Author</TableHead>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
+                                    <TableHead>{c.title}</TableHead>
+                                    <TableHead className="w-28 sm:w-32">{c.status}</TableHead>
+                                    <TableHead className="hidden w-1/5 lg:table-cell">{c.dash_author}</TableHead>
+                                    <TableHead className="hidden w-32 sm:table-cell">{c.created}</TableHead>
+                                    <TableHead className="w-[4.75rem]">
+                                        <span className="sr-only">{c.actions}</span>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {pages.data.map((page) => (
                                     <TableRow key={page.id}>
-                                        <TableCell className="font-medium">{page.title}</TableCell>
                                         <TableCell>
-                                            <Badge variant={page.status === 'published' ? 'default' : 'secondary'}>
-                                                {page.status === 'published' ? 'Published' : 'Draft'}
-                                            </Badge>
+                                            <Link
+                                                className="hover:text-primary block truncate font-semibold"
+                                                href={route('admin.pages.show', page.id)}
+                                                title={page.title}
+                                            >
+                                                {page.title}
+                                            </Link>
                                         </TableCell>
-                                        <TableCell>{page.user.name}</TableCell>
                                         <TableCell>
-                                            {format(new Date(page.created_at), 'dd MMM yyyy', {
-                                                locale: id,
-                                            })}
+                                            <PostStatus status={page.status} />
                                         </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2">
-                                                <Link href={route('admin.pages.show', page.id)}>
-                                                    <Button variant="ghost" size="sm">
-                                                        View
+                                        <TableCell className="text-muted-foreground hidden truncate lg:table-cell">{page.user?.name}</TableCell>
+                                        <TableCell className="text-muted-foreground hidden sm:table-cell">
+                                            {new Date(page.created_at).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' })}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-muted-foreground flex items-center justify-end">
+                                                {can('edit') && (
+                                                    <Button asChild variant="ghost" size="icon" className="size-8">
+                                                        <Link
+                                                            title={c.edit}
+                                                            aria-label={c.edit + ' ' + page.title}
+                                                            href={route('admin.pages.edit', page.id)}
+                                                        >
+                                                            <PenLine />
+                                                        </Link>
                                                     </Button>
-                                                </Link>
-                                                <Link href={route('admin.pages.edit', page.id)}>
-                                                    <Button variant="ghost" size="sm">
-                                                        Edit
-                                                    </Button>
-                                                </Link>
-                                                <Button variant="ghost" size="sm" onClick={() => handlePublish(page.id, page.status)}>
-                                                    {page.status === 'draft' ? 'Publish' : 'Draft'}
-                                                </Button>
-                                                <Button variant="ghost" size="sm" onClick={() => handleDelete(page.id)}>
-                                                    Delete
-                                                </Button>
+                                                )}
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="size-8"
+                                                            aria-label={c.actions + ' ' + page.title}
+                                                        >
+                                                            <Ellipsis />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={route('admin.pages.show', page.id)}>{c.view}</Link>
+                                                        </DropdownMenuItem>
+                                                        {can('publish') && (
+                                                            <DropdownMenuItem onSelect={() => handlePublish(page.id, page.status)}>
+                                                                {page.status === 'draft' ? c.publish : c.to_draft}
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {can('delete') && (
+                                                            <>
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem className="text-destructive" onSelect={() => handleDelete(page.id)}>
+                                                                    {c.delete}
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        )}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -189,7 +181,11 @@ export default function Index({ pages, filters }: Props) {
 
                 {pages.last_page > 1 && (
                     <div className="mt-4">
-                        <Pagination currentPage={pages.current_page} lastPage={pages.last_page} />
+                        <Pagination
+                            currentPage={pages.current_page}
+                            lastPage={pages.last_page}
+                            queryParams={{ search: data.search, status: data.status }}
+                        />
                     </div>
                 )}
             </div>

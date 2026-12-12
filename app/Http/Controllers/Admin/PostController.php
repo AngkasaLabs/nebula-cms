@@ -44,14 +44,18 @@ class PostController extends Controller
             ContentSearch::applyToPostQuery($query, $request->string('search')->toString());
         }
 
-        // Filter by status
-        if ($request->has('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-
         // Filter by category
         if ($request->has('category') && $request->category !== 'all') {
             $query->where('category_id', $request->category);
+        }
+
+        $statusCounts = (clone $query)->withoutEagerLoads()
+            ->selectRaw('status, COUNT(*) as amount')
+            ->groupBy('status')->pluck('amount', 'status');
+
+        // Filter by status
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
         }
 
         $posts = $query->latest()->paginate(25);
@@ -65,6 +69,8 @@ class PostController extends Controller
 
         return Inertia::render('Admin/Posts/Index', [
             'posts' => $posts,
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+            'statusCounts' => $statusCounts,
             'filters' => [
                 'search' => $request->input('search', ''),
                 'status' => $request->input('status', 'all'),

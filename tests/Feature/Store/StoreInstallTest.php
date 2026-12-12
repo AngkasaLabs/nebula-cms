@@ -4,6 +4,7 @@ use App\Models\Plugin;
 use App\Models\Setting;
 use App\Models\Theme;
 use App\Models\User;
+use App\Services\PackageInstaller;
 use App\Support\PackageSignature;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\File;
@@ -265,6 +266,33 @@ it('installs a signed theme from the store and publishes its assets', function (
     } finally {
         File::deleteDirectory($themePath);
         File::deleteDirectory($publicPath);
+        File::deleteDirectory($work);
+    }
+});
+
+it('installs into the real folder when the plugin path is a symlink', function () {
+    $slug = 'store-linked-'.uniqid();
+    $work = storage_path('app/temp/test-store-'.uniqid());
+    $zipPath = makePluginZip($slug, '2.0.0', $work);
+
+    $realPath = storage_path('app/temp/test-plugin-real-'.uniqid());
+    File::ensureDirectoryExists($realPath);
+    File::put($realPath.'/index.php', "<?php\n// old version\n");
+
+    $linkedPath = base_path("plugins/{$slug}");
+    symlink($realPath, $linkedPath);
+
+    try {
+        app(PackageInstaller::class)->installPluginZip($zipPath);
+
+        expect(is_link($linkedPath))->toBeTrue();
+        expect(File::exists($realPath.'/index.php'))->toBeTrue();
+        expect(File::get($realPath.'/index.php'))->toContain('demo plugin');
+        expect(File::exists($realPath.'/plugin.json'))->toBeTrue();
+        expect(Plugin::where('folder_name', $slug)->value('version'))->toBe('2.0.0');
+    } finally {
+        @unlink($linkedPath);
+        File::deleteDirectory($realPath);
         File::deleteDirectory($work);
     }
 });

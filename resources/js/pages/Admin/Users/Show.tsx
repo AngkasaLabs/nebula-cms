@@ -62,9 +62,9 @@ export default function Show({ user }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`User: ${user.name}`} />
 
-            <div className="mx-auto max-w-5xl p-4">
+            <div className="admin-page admin-detail">
                 {/* Header */}
-                <div className="mb-8 flex items-start justify-between">
+                <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link href="/users" className="mb-4 inline-flex items-center text-gray-400 hover:text-gray-200">
                             <ArrowLeft className="mr-2 h-4 w-4" />

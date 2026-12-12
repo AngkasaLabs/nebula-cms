@@ -31,14 +31,16 @@ class PackageInstaller
         $config = $package['manifest'];
         $slug = $this->validateSlug($config['slug'], $expectedSlug);
 
-        $targetPath = base_path("plugins/{$slug}");
+        $targetPath = $this->resolvePackageTarget(base_path("plugins/{$slug}"));
 
         try {
             if (File::exists($targetPath)) {
                 File::deleteDirectory($targetPath);
             }
 
-            File::moveDirectory($package['path'], $targetPath);
+            if (! File::moveDirectory($package['path'], $targetPath)) {
+                throw new \RuntimeException("Failed to move the plugin files into [{$targetPath}].");
+            }
         } finally {
             $this->cleanupTemp($package['temp']);
         }
@@ -76,14 +78,16 @@ class PackageInstaller
         $config = $package['manifest'];
         $slug = $this->validateSlug($config['slug'], $expectedSlug);
 
-        $targetPath = base_path("themes/{$slug}");
+        $targetPath = $this->resolvePackageTarget(base_path("themes/{$slug}"));
 
         try {
             if (File::exists($targetPath)) {
                 File::deleteDirectory($targetPath);
             }
 
-            File::moveDirectory($package['path'], $targetPath);
+            if (! File::moveDirectory($package['path'], $targetPath)) {
+                throw new \RuntimeException("Failed to move the theme files into [{$targetPath}].");
+            }
         } finally {
             $this->cleanupTemp($package['temp']);
         }
@@ -231,6 +235,42 @@ class PackageInstaller
         }
 
         return null;
+    }
+
+    /**
+     * Resolve the real folder for a package target.
+     *
+     * Development installs often symlink packages into the app (for example
+     * plugins/foo -> ../../plugins/foo). Deleting a symlinked path empties the
+     * linked folder but leaves the link behind, so the following move would
+     * fail and silently leave an empty package. Resolve the link first so the
+     * files are written into the real folder and the link keeps working.
+     */
+    protected function resolvePackageTarget(string $path): string
+    {
+        if (! is_link($path)) {
+            return $path;
+        }
+
+        $resolved = realpath($path);
+
+        if ($resolved !== false) {
+            return $resolved;
+        }
+
+        $link = readlink($path);
+
+        if ($link === false) {
+            return $path;
+        }
+
+        if (! str_starts_with($link, DIRECTORY_SEPARATOR)) {
+            $link = dirname($path).DIRECTORY_SEPARATOR.$link;
+        }
+
+        $parent = realpath(dirname($link));
+
+        return $parent === false ? $path : $parent.DIRECTORY_SEPARATOR.basename($link);
     }
 
     protected function validateSlug(mixed $slug, ?string $expectedSlug): string

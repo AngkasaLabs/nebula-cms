@@ -10,6 +10,7 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -21,6 +22,7 @@ interface NavMainProps {
 }
 
 export function NavMain({ items, label }: NavMainProps) {
+    const { state, setOpen, isMobile } = useSidebar();
     const { url } = usePage();
 
     const normalizePath = (value?: string) => {
@@ -67,12 +69,32 @@ export function NavMain({ items, label }: NavMainProps) {
                     const isActive = isUrlMatching(item.href, item.matchPaths);
 
                     if (item.items && item.items.length > 0) {
-                        const hasActiveChild = item.items.some((subItem) => isUrlMatching(subItem.href));
+                        const activeChild = item.items
+                            .filter((child) =>
+                                normalizePath(child.href) === normalizePath(item.href)
+                                    ? currentPath === normalizePath(child.href)
+                                    : isUrlMatching(child.href),
+                            )
+                            .sort((a, b) => normalizePath(b.href).length - normalizePath(a.href).length)[0];
+                        const hasActiveChild = Boolean(activeChild);
+                        const matchedParent =
+                            item.href && item.items.some((child) => normalizePath(child.href) === normalizePath(item.href))
+                                ? currentPath === normalizePath(item.href) || item.matchPaths?.some((path) => isUrlMatching(path))
+                                : isActive;
                         return (
-                            <Collapsible key={item.title} asChild className="group/collapsible" defaultOpen={isActive || hasActiveChild}>
+                            <Collapsible key={item.title} asChild className="group/collapsible" defaultOpen={matchedParent || hasActiveChild}>
                                 <SidebarMenuItem>
                                     <CollapsibleTrigger asChild>
-                                        <SidebarMenuButton tooltip={item.title} isActive={isActive || hasActiveChild}>
+                                        <SidebarMenuButton
+                                            tooltip={item.title}
+                                            isActive={hasActiveChild ? state === 'collapsed' && !isMobile : matchedParent}
+                                            onClick={(event) => {
+                                                if (!isMobile && state === 'collapsed') {
+                                                    setOpen(true);
+                                                    if (event.currentTarget.getAttribute('aria-expanded') === 'true') event.preventDefault();
+                                                }
+                                            }}
+                                        >
                                             {item.icon && <item.icon />}
                                             <span>{item.title}</span>
                                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -82,8 +104,8 @@ export function NavMain({ items, label }: NavMainProps) {
                                         <SidebarMenuSub>
                                             {item.items.map((subItem) => (
                                                 <SidebarMenuSubItem key={subItem.title}>
-                                                    <SidebarMenuSubButton asChild isActive={isUrlMatching(subItem.href)}>
-                                                        <Link href={subItem.href}>
+                                                    <SidebarMenuSubButton asChild isActive={activeChild === subItem}>
+                                                        <Link href={subItem.href} aria-current={activeChild === subItem ? 'page' : undefined}>
                                                             <span>{subItem.title}</span>
                                                         </Link>
                                                     </SidebarMenuSubButton>

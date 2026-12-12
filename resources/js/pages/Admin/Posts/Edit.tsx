@@ -52,7 +52,7 @@ export default function Edit({ post, categories, tags, media, preview }: Props) 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Post" />
-            <div className="p-4">
+            <div className="admin-page">
                 <Form post={post} categories={categories} tags={tags} media={media ?? []} preview={preview} />
             </div>
         </AppLayout>

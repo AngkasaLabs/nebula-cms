@@ -52,10 +52,10 @@ export default function Create() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Page" />
 
-            <div className="p-4">
+            <div className="admin-page">
                 <form onSubmit={handleSubmit}>
-                    <div className="mb-6 flex items-center justify-between">
-                        <h1 className="text-2xl font-bold">Create New Page</h1>
+                    <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                        <h1 className="admin-heading">Create New Page</h1>
                         <div className="flex gap-2">
                             <Button type="submit" disabled={processing}>
                                 Save

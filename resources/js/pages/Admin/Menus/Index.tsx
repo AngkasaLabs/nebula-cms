@@ -242,19 +242,18 @@ export default function MenuBuilderPage({ menus: initialMenus, pages, posts }: P
             <Head title="Menu Builder">
                 <style>{dropzoneCSS}</style>
             </Head>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="admin-page space-y-6">
                 <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Menu Builder</h1>
-                        <p className="text-muted-foreground">Manage your site navigation structure.</p>
+                        <h1 className="admin-heading">Menu Builder</h1>
                     </div>
                     <Button onClick={handleUpdateMenu} disabled={processing || !activeMenu}>
                         Save Menu Changes
                     </Button>
                 </div>
 
-                <div className="grid items-start gap-6 md:grid-cols-12">
-                    <div className="md:col-span-4 lg:col-span-3">
+                <div className="grid items-start gap-6 lg:grid-cols-12">
+                    <div className="lg:col-span-4 xl:col-span-3">
                         <MenuSidebar
                             menus={initialMenus}
                             activeMenu={activeMenu}
@@ -269,7 +268,7 @@ export default function MenuBuilderPage({ menus: initialMenus, pages, posts }: P
                         />
                     </div>
 
-                    <div className="md:col-span-8 lg:col-span-9">
+                    <div className="lg:col-span-8 xl:col-span-9">
                         <Card className="min-h-[500px]">
                             <CardHeader>
                                 <CardTitle>Menu Structure</CardTitle>

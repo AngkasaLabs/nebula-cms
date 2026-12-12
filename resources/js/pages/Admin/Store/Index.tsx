@@ -92,14 +92,11 @@ export default function StoreIndex({ packages, meta, filters, storeUrl, error, u
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Marketplace" />
 
-            <div className="space-y-6 p-6">
+            <div className="admin-page space-y-6">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="bg-primary/10 text-primary rounded-xl p-3">
-                            <Store className="h-6 w-6" />
-                        </div>
                         <div>
-                            <h1 className="text-2xl font-semibold tracking-tight">Marketplace</h1>
+                            <h1 className="admin-heading">Marketplace</h1>
                             <p className="text-muted-foreground text-sm">
                                 Install signed plugins and themes from <span className="font-medium">{storeUrl || 'the store'}</span>.
                             </p>

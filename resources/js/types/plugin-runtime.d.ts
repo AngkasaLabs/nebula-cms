@@ -9,6 +9,8 @@ declare global {
     interface Window {
         NebulaPlugins?: Record<string, PluginPageComponent>;
         NebulaCMS?: {
+            ui?: { v1?: typeof import('@/plugin-runtime/ui-v1') };
+            AdminLayout?: typeof import('@/layouts/app-layout').default;
             registerInertiaPage: (name: string, component: PluginPageComponent) => void;
             getInertiaPage: (name: string) => PluginPageComponent | undefined;
         };
